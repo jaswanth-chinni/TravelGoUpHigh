@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Logging out – TravelGo{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+  <div class="glass auth-card text-center">
+    <div style="font-size:3rem;margin-bottom:1rem;">👋</div>
+    <h2 style="font-family:'Syne',sans-serif;">Logging you out...</h2>
+    <p class="text-secondary mt-2">Clearing your session.</p>
+  </div>
+</div>
+<script>
+  // Clear localStorage session data on logout
+  localStorage.removeItem('tg_current_user');
+  // Redirect home after short delay
+  setTimeout(() => { window.location.href = '/'; }, 800);
+</script>
+{% endblock %}

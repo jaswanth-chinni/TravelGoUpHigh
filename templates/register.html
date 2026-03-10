@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Register – TravelGo{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+  <div class="glass auth-card">
+    <div class="text-center mb-4">
+      <div style="font-size:3rem;margin-bottom:1rem;">🌍</div>
+      <h1 class="auth-title">Create Account</h1>
+      <p class="text-secondary">Join TravelGo and start your journey</p>
+    </div>
+
+    <!-- Error/success message box for JS feedback -->
+    <div id="js-msg" style="display:none;padding:0.85rem 1.2rem;border-radius:12px;margin-bottom:1.2rem;font-size:0.9rem;font-weight:500;"></div>
+
+    <form id="registerForm" action="/register" method="POST" onsubmit="return handleRegister(event)">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" class="form-control" id="reg_name" name="name" placeholder="Your full name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-control" id="reg_email" name="email" placeholder="you@example.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mobile Number</label>
+        <input type="tel" class="form-control" id="reg_mobile" name="mobile" placeholder="+91 98765 43210" pattern="[0-9+\-\s]{10,15}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-control" id="reg_password" name="password" placeholder="Min 8 characters" minlength="8" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input type="password" class="form-control" id="reg_confirm" name="confirm_password" placeholder="Re-enter password" required>
+      </div>
+      <button type="submit" class="btn btn-primary w-100" id="reg_btn" style="border-radius:12px;padding:1rem;font-size:1rem;">
+        Create Account →
+      </button>
+    </form>
+
+    <p class="text-center mt-3 text-secondary" style="font-size:0.9rem;">
+      Already have an account? <a href="/login">Login here</a>
+    </p>
+  </div>
+</div>
+
+<script>
+// ── localStorage helpers ──────────────────────────────────────────
+function getTGUsers() {
+  try { return JSON.parse(localStorage.getItem('tg_users') || '{}'); } catch(e) { return {}; }
+}
+function saveTGUsers(users) {
+  localStorage.setItem('tg_users', JSON.stringify(users));
+}
+
+function showMsg(msg, type) {
+  const el = document.getElementById('js-msg');
+  el.style.display = 'block';
+  el.textContent = (type === 'error' ? '⚠️ ' : '✅ ') + msg;
+  el.style.background = type === 'error' ? 'rgba(255,107,107,0.15)' : 'rgba(0,214,143,0.15)';
+  el.style.border     = type === 'error' ? '1px solid rgba(255,107,107,0.4)' : '1px solid rgba(0,214,143,0.4)';
+  el.style.color      = type === 'error' ? '#ff6b6b' : '#00d68f';
+}
+
+function handleRegister(e) {
+  const name     = document.getElementById('reg_name').value.trim();
+  const email    = document.getElementById('reg_email').value.trim().toLowerCase();
+  const mobile   = document.getElementById('reg_mobile').value.trim();
+  const password = document.getElementById('reg_password').value;
+  const confirm  = document.getElementById('reg_confirm').value;
+
+  // ── Client-side validation ──
+  if (!name || !email || !mobile || !password) {
+    showMsg('All fields are required.', 'error');
+    e.preventDefault(); return false;
+  }
+  if (password.length < 8) {
+    showMsg('Password must be at least 8 characters.', 'error');
+    e.preventDefault(); return false;
+  }
+  if (password !== confirm) {
+    showMsg('Passwords do not match.', 'error');
+    e.preventDefault(); return false;
+  }
+
+  // ── Save to localStorage ──
+  const users = getTGUsers();
+  if (users[email]) {
+    showMsg('An account with this email already exists.', 'error');
+    e.preventDefault(); return false;
+  }
+
+  // Store credentials locally BEFORE submitting to Flask
+  users[email] = { name, email, mobile, password, created_at: new Date().toISOString() };
+  saveTGUsers(users);
+
+  // Also store current session info in localStorage
+  localStorage.setItem('tg_current_user', JSON.stringify({ email, name }));
+
+  // Show success briefly, then let the form submit normally to Flask
+  showMsg('Account saved locally! Registering with server...', 'success');
+  document.getElementById('reg_btn').textContent = 'Creating Account... ⏳';
+  document.getElementById('reg_btn').disabled = true;
+
+  // Let the form POST to Flask normally
+  return true;
+}
+</script>
+{% endblock %}
